@@ -69,7 +69,7 @@ import java.util.Properties;
         TRACE_RESOLVE = Boolean.parseBoolean(
                 props.getProperty("java.lang.invoke.MethodHandle.TRACE_RESOLVE"));
         COMPILE_THRESHOLD = Integer.parseInt(
-                props.getProperty("java.lang.invoke.MethodHandle.COMPILE_THRESHOLD", "0"));
+                props.getProperty("java.lang.invoke.MethodHandle.COMPILE_THRESHOLD", "30"));
         LOG_LF_COMPILATION_FAILURE = Boolean.parseBoolean(
                 props.getProperty("java.lang.invoke.MethodHandle.LOG_LF_COMPILATION_FAILURE", "false"));
         DONT_INLINE_THRESHOLD = Integer.parseInt(
