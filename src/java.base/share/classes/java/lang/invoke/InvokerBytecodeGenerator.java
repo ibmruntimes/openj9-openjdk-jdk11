@@ -630,6 +630,14 @@ class InvokerBytecodeGenerator {
         return resolvedMember;
     }
 
+    /**
+     * Looks up a pre-generated MemberName for the given LambdaForm.
+     * Called from LambdaForm.prepare() when COMPILE_THRESHOLD > 0.
+     */
+    static MemberName lookupPregeneratedForPrepare(LambdaForm form, MethodType invokerType) {
+        return lookupPregenerated(form, invokerType);
+    }
+
     private static MemberName lookupPregenerated(LambdaForm form, MethodType invokerType) {
         if (form.customized != null) {
             // No pre-generated version for customized LF
