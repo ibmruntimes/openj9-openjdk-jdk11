@@ -23,6 +23,12 @@
  * questions.
  */
 
+/*
+ * ===========================================================================
+ * (c) Copyright IBM Corp. 2026, 2026 All Rights Reserved
+ * ===========================================================================
+ */
+
 package java.lang.invoke;
 
 import jdk.internal.perf.PerfCounter;
@@ -408,6 +414,21 @@ class LambdaForm {
         if (result != null)
             names[length - 1] = result;
         return names;
+    }
+
+    /**
+     * Minimal constructor used when a pregenerated stub is found.
+     * The vmentry is set directly by the caller.
+     * isCompiled is true since this form is never interpreted.
+     */
+    LambdaForm(Kind kind) {
+        this.arity = 0;
+        this.result = VOID_RESULT;
+        this.names = new Name[0];
+        this.forceInline = true;
+        this.customized = null;
+        this.kind = kind;
+        this.isCompiled = true;
     }
 
     private LambdaForm(MethodType mt) {
