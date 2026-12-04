@@ -23,6 +23,12 @@
  * questions.
  */
 
+/*
+ * ===========================================================================
+ * (c) Copyright IBM Corp. 2026, 2026 All Rights Reserved
+ * ===========================================================================
+ */
+
 package java.lang.invoke;
 
 import jdk.internal.vm.annotation.DontInline;
@@ -528,6 +534,25 @@ class Invokers {
         final int which = (skipCallSite ? MethodTypeForm.LF_MH_LINKER : MethodTypeForm.LF_CS_LINKER);
         LambdaForm lform = mtype.form().cachedLambdaForm(which);
         if (lform != null)  return lform;
+
+        // Check for a pregenerated linker stub before building the LambdaForm.
+        LambdaForm.Kind kind;
+        MethodType invokerFormType;
+        if (skipCallSite) {
+            kind = LINK_TO_TARGET_METHOD;
+            invokerFormType = mtype.appendParameterTypes(MethodHandle.class);
+        } else {
+            kind = LINK_TO_CALL_SITE;
+            invokerFormType = mtype.appendParameterTypes(CallSite.class);
+        }
+        MemberName pregenerated = InvokerBytecodeGenerator.lookupPregeneratedLinker(kind, invokerFormType);
+        if (pregenerated != null) {
+            lform = new LambdaForm(kind);
+            lform.vmentry = pregenerated;
+            return mtype.form().setCachedLambdaForm(which, lform);
+        }
+
+        // If no pregenerated stub found, fall through to full LambdaForm construction.
         // exactInvokerForm (Object,Object)Object
         //   link with java.lang.invoke.MethodHandle.invokeBasic(MethodHandle,Object,Object)Object/invokeSpecial
         final int ARG_BASE     = 0;
@@ -538,7 +563,6 @@ class Invokers {
         final int CSITE_ARG    = skipCallSite ? -1 : APPENDIX_ARG;
         final int CALL_MH      = skipCallSite ? APPENDIX_ARG : nameCursor++;  // result of getTarget
         final int LINKER_CALL  = nameCursor++;
-        MethodType invokerFormType = mtype.appendParameterTypes(skipCallSite ? MethodHandle.class : CallSite.class);
         Name[] names = arguments(nameCursor - INARG_LIMIT, invokerFormType);
         assert(names.length == nameCursor);
         assert(names[APPENDIX_ARG] != null);
@@ -551,8 +575,7 @@ class Invokers {
         System.arraycopy(outArgs, 0, outArgs, PREPEND_COUNT, outArgs.length - PREPEND_COUNT);
         outArgs[PREPEND_MH] = names[CALL_MH];
         names[LINKER_CALL] = new Name(mtype, outArgs);
-        lform = new LambdaForm(INARG_LIMIT, names,
-                (skipCallSite ? LINK_TO_TARGET_METHOD : LINK_TO_CALL_SITE));
+        lform = new LambdaForm(INARG_LIMIT, names, kind);
         lform.compileToBytecode();  // JVM needs a real methodOop
         lform = mtype.form().setCachedLambdaForm(which, lform);
         return lform;

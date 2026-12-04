@@ -23,6 +23,12 @@
  * questions.
  */
 
+/*
+ * ===========================================================================
+ * (c) Copyright IBM Corp. 2026, 2026 All Rights Reserved
+ * ===========================================================================
+ */
+
 package java.lang.invoke;
 
 import jdk.internal.perf.PerfCounter;
@@ -408,6 +414,21 @@ class LambdaForm {
         if (result != null)
             names[length - 1] = result;
         return names;
+    }
+
+    /**
+     * Minimal constructor used when a pregenerated stub is found.
+     * The vmentry is set directly by the caller.
+     * isCompiled is true since this form is never interpreted.
+     */
+    LambdaForm(Kind kind) {
+        this.arity = 0;
+        this.result = VOID_RESULT;
+        this.names = new Name[0];
+        this.forceInline = true;
+        this.customized = null;
+        this.kind = kind;
+        this.isCompiled = true;
     }
 
     private LambdaForm(MethodType mt) {
@@ -825,8 +846,17 @@ class LambdaForm {
      * as a sort of pre-invocation linkage step.)
      */
     public void prepare() {
-        if (COMPILE_THRESHOLD == 0 && !forceInterpretation() && !isCompiled) {
-            compileToBytecode();
+        if (!forceInterpretation() && !isCompiled) {
+            if (COMPILE_THRESHOLD == 0) {
+                compileToBytecode();
+            } else {
+                MemberName pregenerated = InvokerBytecodeGenerator.lookupPregeneratedForPrepare(this, methodType());
+                if (pregenerated != null) {
+                    vmentry = pregenerated;
+                    isCompiled = true;
+                    return;
+                }
+            }
         }
         if (this.vmentry != null) {
             // already prepared (e.g., a primitive DMH invoker form)
