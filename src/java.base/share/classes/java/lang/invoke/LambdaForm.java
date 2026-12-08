@@ -529,6 +529,14 @@ class LambdaForm {
         return uncustomizedForm;
     }
 
+    /** Get uncustomized flavour of the LambdaForm without triggering compilation. */
+    LambdaForm getUncustomized() {
+        if (customized == null) {
+            return this;
+        }
+        return (LambdaForm) transformCache;
+    }
+
     /** Renumber and/or replace params so that they are interned and canonically numbered.
      *  @return maximum argument list length among the names (since we have to pass over them anyway)
      */
@@ -1044,7 +1052,7 @@ class LambdaForm {
         // also check that the leading (receiver) argument is somehow bound to this LF:
         assert(argumentValues[0] instanceof MethodHandle) : "not MH: " + argumentValues[0];
         MethodHandle mh = (MethodHandle) argumentValues[0];
-        assert(mh.internalForm() == this);
+        assert((mh.internalForm() == this) || (mh.internalForm().getUncustomized() == this.getUncustomized()));
         // note:  argument #0 could also be an interface wrapper, in the future
         argumentTypesMatch(basicTypeSignature(), argumentValues);
         return true;
