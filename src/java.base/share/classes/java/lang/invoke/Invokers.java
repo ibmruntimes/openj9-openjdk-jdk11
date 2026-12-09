@@ -23,6 +23,12 @@
  * questions.
  */
 
+/*
+ * ===========================================================================
+ * (c) Copyright IBM Corp. 2026, 2026 All Rights Reserved
+ * ===========================================================================
+ */
+
 package java.lang.invoke;
 
 import jdk.internal.vm.annotation.DontInline;
@@ -512,12 +518,38 @@ class Invokers {
          */
     }
 
+    /**
+     * Looks up a pre-generated linker method for the given method type.
+     */
+    private static MemberName lookupPregeneratedLinker(MethodType mtype, boolean skipCallSite) {
+        LambdaForm.Kind kind;
+        MethodType invokerFormType;
+        mtype = mtype.basicType();
+
+        if (skipCallSite) {
+            kind = LINK_TO_TARGET_METHOD;
+            invokerFormType = mtype.appendParameterTypes(MethodHandle.class);
+        } else {
+            kind = LINK_TO_CALL_SITE;
+            invokerFormType = mtype.appendParameterTypes(CallSite.class);
+        }
+        return InvokerBytecodeGenerator.lookupPregeneratedLinker(kind, invokerFormType);
+    }
+
     static MemberName linkToCallSiteMethod(MethodType mtype) {
+        MemberName pregenerated = lookupPregeneratedLinker(mtype, false);
+        if (pregenerated != null) {
+            return pregenerated;
+        }
         LambdaForm lform = callSiteForm(mtype, false);
         return lform.vmentry;
     }
 
     static MemberName linkToTargetMethod(MethodType mtype) {
+        MemberName pregenerated = lookupPregeneratedLinker(mtype, true);
+        if (pregenerated != null) {
+            return pregenerated;
+        }
         LambdaForm lform = callSiteForm(mtype, true);
         return lform.vmentry;
     }

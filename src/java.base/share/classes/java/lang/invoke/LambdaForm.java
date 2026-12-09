@@ -23,6 +23,12 @@
  * questions.
  */
 
+/*
+ * ===========================================================================
+ * (c) Copyright IBM Corp. 2026, 2026 All Rights Reserved
+ * ===========================================================================
+ */
+
 package java.lang.invoke;
 
 import jdk.internal.perf.PerfCounter;
@@ -523,6 +529,14 @@ class LambdaForm {
         return uncustomizedForm;
     }
 
+    /** Get uncustomized flavour of the LambdaForm without triggering compilation. */
+    LambdaForm getUncustomized() {
+        if (customized == null) {
+            return this;
+        }
+        return (LambdaForm) transformCache;
+    }
+
     /** Renumber and/or replace params so that they are interned and canonically numbered.
      *  @return maximum argument list length among the names (since we have to pass over them anyway)
      */
@@ -825,8 +839,17 @@ class LambdaForm {
      * as a sort of pre-invocation linkage step.)
      */
     public void prepare() {
-        if (COMPILE_THRESHOLD == 0 && !forceInterpretation() && !isCompiled) {
-            compileToBytecode();
+        if (!forceInterpretation() && !isCompiled) {
+            if (COMPILE_THRESHOLD == 0) {
+                compileToBytecode();
+            } else if (COMPILE_THRESHOLD > 0) {
+                MemberName pregenerated = InvokerBytecodeGenerator.lookupPregeneratedForPrepare(this, methodType());
+                if (pregenerated != null) {
+                    vmentry = pregenerated;
+                    isCompiled = true;
+                    return;
+                }
+            }
         }
         if (this.vmentry != null) {
             // already prepared (e.g., a primitive DMH invoker form)
@@ -1029,7 +1052,7 @@ class LambdaForm {
         // also check that the leading (receiver) argument is somehow bound to this LF:
         assert(argumentValues[0] instanceof MethodHandle) : "not MH: " + argumentValues[0];
         MethodHandle mh = (MethodHandle) argumentValues[0];
-        assert(mh.internalForm() == this);
+        assert((mh.internalForm() == this) || (mh.internalForm().getUncustomized() == this.getUncustomized()));
         // note:  argument #0 could also be an interface wrapper, in the future
         argumentTypesMatch(basicTypeSignature(), argumentValues);
         return true;
