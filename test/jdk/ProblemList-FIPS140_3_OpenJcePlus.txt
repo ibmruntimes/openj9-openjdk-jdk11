@@ -699,7 +699,6 @@ sun/security/krb5/auto/OkAsDelegate.java https://github.com/eclipse-openj9/openj
 sun/security/krb5/auto/OkAsDelegateXRealm.java https://github.com/eclipse-openj9/openj9/issues/20978 generic-all
 sun/security/krb5/auto/OnlyDesLogin.java https://github.com/eclipse-openj9/openj9/issues/20978 generic-all
 sun/security/krb5/auto/PrincipalNameEquals.java https://github.com/eclipse-openj9/openj9/issues/20978 generic-all
-sun/security/krb5/auto/principalProperty/PrincipalSystemPropTest.java https://github.com/eclipse-openj9/openj9/issues/20978 generic-all
 sun/security/krb5/auto/ReferralsTest.java https://github.com/eclipse-openj9/openj9/issues/20978 generic-all
 sun/security/krb5/auto/RefreshKrb5Config.java https://github.com/eclipse-openj9/openj9/issues/20978 generic-all
 sun/security/krb5/auto/Renew.java https://github.com/eclipse-openj9/openj9/issues/20978 generic-all
