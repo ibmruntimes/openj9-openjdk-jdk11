@@ -615,8 +615,27 @@ AC_DEFUN_ONCE([CUSTOM_LATE_HOOK],
   # Create the custom-spec.gmk
   AC_CONFIG_FILES([$OUTPUTDIR/custom-spec.gmk:$CLOSED_AUTOCONF_DIR/custom-spec.gmk.in])
 
-  # explicitly disable classlist generation
-  ENABLE_GENERATE_CLASSLIST=false
+  AC_MSG_CHECKING([enable generate classlist])
+  AC_ARG_ENABLE([generate-classlist], [AS_HELP_STRING([--enable-generate-classlist],
+      [enable JLI holder class pre-generation @<:@enabled@:>@])])
+  if test "x$enable_generate_classlist" = xyes ; then
+    AC_MSG_RESULT([yes (explicitly enabled)])
+    ENABLE_GENERATE_CLASSLIST=true
+  elif test "x$enable_generate_classlist" = xno ; then
+    AC_MSG_RESULT([no (explicitly disabled)])
+    ENABLE_GENERATE_CLASSLIST=false
+  elif test "x$enable_generate_classlist" = x ; then
+    if test "x$OPENJ9_ENABLE_OPENJDK_METHODHANDLES" = xtrue ; then
+      AC_MSG_RESULT([yes (default)])
+      ENABLE_GENERATE_CLASSLIST=true
+    else
+      AC_MSG_RESULT([no (default)])
+      ENABLE_GENERATE_CLASSLIST=false
+    fi
+  else
+    AC_MSG_ERROR([--enable-generate-classlist accepts no argument])
+  fi
+  AC_SUBST(ENABLE_GENERATE_CLASSLIST)
 
   AC_MSG_CHECKING([whether to enable link-time optimization])
   AC_ARG_ENABLE([lto], [AS_HELP_STRING([--enable-lto],
