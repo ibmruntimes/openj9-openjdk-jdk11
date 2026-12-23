@@ -123,7 +123,7 @@ usage() {
 
 	show_option "-gskit-bin"         "the GSKit binary URL"
 	show_option "-gskit-sdk-bin"     "the GSKIT SDK binary URL"
-	show_option "-gskit-credential"  "the credential for downloading the GSKit and GSKit SDK"
+	show_option "-gskit-credential"  "credential for downloading GSKit and GSKit SDK, setting GSKIT_USERNAME/PASSWORD is preferred."
 	show_option "--openssl-repo"     "equivalent to -openssl-repo"
 	show_option "--openssl-version"  "specify the version of OpenSSL source to download"
 	show_option "-parallel"          "(ignored)"
@@ -247,7 +247,7 @@ clone_or_update_repos() {
 				echo "Update $folder to commit ID: $sha"
 				echo
 
-				cd $folder
+				cd "$folder"
 				git checkout -B "$branch" "$sha"
 				cd - > /dev/null
 			fi
@@ -267,12 +267,27 @@ maybe_get_gskit() {
 		cd OpenJCEPlus
 		mkdir -p ock/jgsk_sdk/lib64
 
+		# Support environment variables for credentials.
+		if [ -z "$gskit_credential" ] && [ -n "$GSKIT_USERNAME" ] && [ -n "$GSKIT_PASSWORD" ] ; then
+			gskit_credential="${GSKIT_USERNAME}:${GSKIT_PASSWORD}"
+		fi
+
 		if [ -n "$gskit_credential" ] ; then
-			curl -u "$gskit_credential" "$gskit_bin"     > ock/jgsk_crypto.tar
-			curl -u "$gskit_credential" "$gskit_sdk_bin" > ock/jgsk_crypto_sdk.tar
+			# Avoid credentials on command lines or via logging. Fail curl rather than downloading an error page.
+			(
+				set +x
+				if ! printf 'user = "%s"\n' "$gskit_credential" | curl -fsS -K - -o ock/jgsk_crypto.tar "$gskit_bin"; then
+					rm -f ock/jgsk_crypto.tar
+					fail "Failed to download jgsk_crypto.tar"
+				fi
+				if ! printf 'user = "%s"\n' "$gskit_credential" | curl -fsS -K - -o ock/jgsk_crypto_sdk.tar "$gskit_sdk_bin"; then
+					rm -f ock/jgsk_crypto_sdk.tar
+					fail "Failed to download jgsk_crypto_sdk.tar"
+				fi
+			)
 		else
 			echo "GSKit binaries are needed for compiling OpenJCEPlus."
-			fail "Please specify the -gskit-credential option."
+			fail "Please set GSKIT_USERNAME and GSKIT_PASSWORD, or use the insecure -gskit-credential option."
 		fi
 
 		tar -xf ock/jgsk_crypto_sdk.tar -C ock
