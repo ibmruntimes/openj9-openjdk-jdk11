@@ -23,6 +23,12 @@
  * questions.
  */
 
+/*
+ * ===========================================================================
+ * (c) Copyright IBM Corp. 2026, 2026 All Rights Reserved
+ * ===========================================================================
+ */
+
 package java.lang.invoke;
 
 import jdk.internal.org.objectweb.asm.ClassWriter;
@@ -628,6 +634,28 @@ class InvokerBytecodeGenerator {
                     shortenSignature(basicTypeSignature(type)) + (resolvedMember != null ? " (success)" : " (fail)") );
         }
         return resolvedMember;
+    }
+
+    /**
+     * Looks up a pre-generated MemberName for the given LambdaForm.
+     * Called from LambdaForm.prepare() when COMPILE_THRESHOLD > 0.
+     */
+    static MemberName lookupPregeneratedForPrepare(LambdaForm form, MethodType invokerType) {
+        return lookupPregenerated(form, invokerType);
+    }
+
+    /**
+     * Looks up a pre-generated linker method for the given LambdaForm kind
+     * and methodType.
+     */
+    static MemberName lookupPregeneratedLinker(LambdaForm.Kind kind, MethodType invokerType) {
+        switch (kind) {
+            case LINK_TO_CALL_SITE:
+            case LINK_TO_TARGET_METHOD:
+                return resolveFrom(kind.methodName, invokerType.basicType(), Invokers.Holder.class);
+            default:
+                return null;
+        }
     }
 
     private static MemberName lookupPregenerated(LambdaForm form, MethodType invokerType) {
