@@ -22,6 +22,12 @@
  */
 
 /*
+ * ===========================================================================
+ * (c) Copyright IBM Corp. 2026, 2026 All Rights Reserved
+ * ===========================================================================
+ */
+
+/*
  * @test
  * @bug 8343232
  * @summary Verify correctness of the structure of PKCS12 PBMAC1
@@ -31,6 +37,7 @@
  * @library /test/lib
  */
 import jdk.test.lib.Asserts;
+import jdk.test.lib.Utils;
 import jdk.test.lib.security.DerUtils;
 import sun.security.util.KnownOIDs;
 
@@ -93,18 +100,17 @@ public class PBMAC1Test {
 
         // Bad alg names
         System.setProperty("keystore.pkcs12.macAlgorithm", "PBEWithHmacSHA456");
-        var reason = Asserts.assertThrows(NoSuchAlgorithmException.class,
+        var reason = assertThrows(NoSuchAlgorithmException.class,
                 () -> emptyP12()).getMessage();
         Asserts.assertTrue(reason.contains("Algorithm hmacsha456 not available"), reason);
     }
 
     static void migrate() throws Exception {
         // A pkcs12 file using PBEWithHmacSHA256 but key length is 8
-        var sha2p12 = """
-                MIGhAgEDMBEGCSqGSIb3DQEHAaAEBAIwADCBiDB5MFUGCSqGSIb3DQEFDjBIMDgGCSqGSIb3DQEF
-                DDArBBSV6e5xI+9AYtGHQlDI0X4pmvWLBQICJxACAQgwDAYIKoZIhvcNAgkFADAMBggqhkiG9w0C
-                CQUABCAaaSO6JgEh1lDo1pvAC0CF5HqgIFBvzt1+GZlgFy7xFQQITk9UIFVTRUQCAQE=
-                """;
+        var sha2p12 =
+                "MIGhAgEDMBEGCSqGSIb3DQEHAaAEBAIwADCBiDB5MFUGCSqGSIb3DQEFDjBIMDgGCSqGSIb3DQEF\n" +
+                "DDArBBSV6e5xI+9AYtGHQlDI0X4pmvWLBQICJxACAQgwDAYIKoZIhvcNAgkFADAMBggqhkiG9w0C\n" +
+                "CQUABCAaaSO6JgEh1lDo1pvAC0CF5HqgIFBvzt1+GZlgFy7xFQQITk9UIFVTRUQCAQE=\n";
         var der = Base64.getMimeDecoder().decode(sha2p12);
         DerUtils.checkInt(der, "2001012", 8); // key length used to be 8
 
@@ -119,66 +125,73 @@ public class PBMAC1Test {
         // Cannot create new
         System.setProperty("keystore.pkcs12.macIterationCount", "5000001");
         System.setProperty("keystore.pkcs12.macAlgorithm", "pbewithhmacsha256");
-        Asserts.assertThrows(IllegalArgumentException.class, PBMAC1Test::emptyP12);
+        assertThrows(IllegalArgumentException.class, PBMAC1Test::emptyP12);
         System.clearProperty("keystore.pkcs12.macAlgorithm");
-        Asserts.assertThrows(IllegalArgumentException.class, PBMAC1Test::emptyP12);
+        assertThrows(IllegalArgumentException.class, PBMAC1Test::emptyP12);
 
         // IC=5000001 using old algorithm
-        var bigICt = """
-                MGYCAQMwEQYJKoZIhvcNAQcBoAQEAjAAME4wMTANBglghkgBZQMEAgEFAAQgyLBK5h9/E/2o7l2A
-                eALbI1otiS8kT3C41Ef3T38OMjUEFIic7isrAJNr+3+8fUbnMtmB0qytAgNMS0E=
-                """;
+        var bigICt =
+                "MGYCAQMwEQYJKoZIhvcNAQcBoAQEAjAAME4wMTANBglghkgBZQMEAgEFAAQgyLBK5h9/E/2o7l2A\n" +
+                "eALbI1otiS8kT3C41Ef3T38OMjUEFIic7isrAJNr+3+8fUbnMtmB0qytAgNMS0E=\n";
 
         // IC=5000000 using old algorithm
-        var smallICt = """
-                MGYCAQMwEQYJKoZIhvcNAQcBoAQEAjAAME4wMTANBglghkgBZQMEAgEFAAQgR61YZLW6H81rkGTk
-                XfuU138mkIugdoQBhuNsnvWuBtQEFJ0wmMlpoUiji8PlvwCrmMbqWW4XAgNMS0A=
-                """;
+        var smallICt =
+                "MGYCAQMwEQYJKoZIhvcNAQcBoAQEAjAAME4wMTANBglghkgBZQMEAgEFAAQgR61YZLW6H81rkGTk\n" +
+                "XfuU138mkIugdoQBhuNsnvWuBtQEFJ0wmMlpoUiji8PlvwCrmMbqWW4XAgNMS0A=\n";
 
         // IC=5000001 using PBMAC1
-        var bigICp = """
-                MIGiAgEDMBEGCSqGSIb3DQEHAaAEBAIwADCBiTB6MFYGCSqGSIb3DQEFDjBJMDkGCSqGSIb3DQEF
-                DDAsBBQFNf/gHCO5jNT429D6Q5gxTKHqVAIDTEtBAgEgMAwGCCqGSIb3DQIJBQAwDAYIKoZIhvcN
-                AgkFAAQgwEVMcyMPQXJSXUIbWqNWjMArtnXDlNUGnKD+19B7QFkECE5PVCBVU0VEAgEB
-                """;
+        var bigICp =
+                "MIGiAgEDMBEGCSqGSIb3DQEHAaAEBAIwADCBiTB6MFYGCSqGSIb3DQEFDjBJMDkGCSqGSIb3DQEF\n" +
+                "DDAsBBQFNf/gHCO5jNT429D6Q5gxTKHqVAIDTEtBAgEgMAwGCCqGSIb3DQIJBQAwDAYIKoZIhvcN\n" +
+                "AgkFAAQgwEVMcyMPQXJSXUIbWqNWjMArtnXDlNUGnKD+19B7QFkECE5PVCBVU0VEAgEB\n";
 
         // IC=5000000 using PBMAC1
-        var smallICp = """
-                MIGiAgEDMBEGCSqGSIb3DQEHAaAEBAIwADCBiTB6MFYGCSqGSIb3DQEFDjBJMDkGCSqGSIb3DQEF
-                DDAsBBS/ZFfC7swsDHvaCXwyQkuMrZ7dbgIDTEtAAgEgMAwGCCqGSIb3DQIJBQAwDAYIKoZIhvcN
-                AgkFAAQgCRvE7LDbzkcYOVv/7iBv0KB3DoUkwnpTI0nsonVfv9UECE5PVCBVU0VEAgEB""";
+        var smallICp =
+                "MIGiAgEDMBEGCSqGSIb3DQEHAaAEBAIwADCBiTB6MFYGCSqGSIb3DQEFDjBJMDkGCSqGSIb3DQEF\n" +
+                "DDAsBBS/ZFfC7swsDHvaCXwyQkuMrZ7dbgIDTEtAAgEgMAwGCCqGSIb3DQIJBQAwDAYIKoZIhvcN\n" +
+                "AgkFAAQgCRvE7LDbzkcYOVv/7iBv0KB3DoUkwnpTI0nsonVfv9UECE5PVCBVU0VEAgEB";
 
         loadAndStore(smallICp);
         loadAndStore(smallICt);
 
-        Asserts.assertTrue(Asserts.assertThrows(IOException.class, () -> loadAndStore(bigICp))
+        Asserts.assertTrue(assertThrows(IOException.class, () -> loadAndStore(bigICp))
                 .getMessage().contains("MAC iteration count too large: 5000001"));
-        Asserts.assertTrue(Asserts.assertThrows(IOException.class, () -> loadAndStore(bigICt))
+        Asserts.assertTrue(assertThrows(IOException.class, () -> loadAndStore(bigICt))
                 .getMessage().contains("MAC iteration count too large: 5000001"));
 
         // Incorrect Salt
-        var incorrectSalt = """
-                MIGdAgEDMBEGCSqGSIb3DQEHAaAEBAIwADCBhDB1MFEGCSqGSIb3DQEFDjBEMDYGCSqGSIb3DQEF
-                DDApBBSakVhBLltKvqUj6EAxvWqJi+gc7AICJxACASAwCgYIKoZIhvcNAgkwCgYIKoZIhvcNAgkE
-                IG+euEHE8iN/2C7txbCjCJ9mU4TgEsHPsC9L3Rxa7malBAhOT1QgVVNFRAIBAQ==""";
-        Asserts.assertTrue(Asserts.assertThrows(IOException.class, () -> loadAndStore(incorrectSalt))
+        var incorrectSalt =
+                "MIGdAgEDMBEGCSqGSIb3DQEHAaAEBAIwADCBhDB1MFEGCSqGSIb3DQEFDjBEMDYGCSqGSIb3DQEF\n" +
+                "DDApBBSakVhBLltKvqUj6EAxvWqJi+gc7AICJxACASAwCgYIKoZIhvcNAgkwCgYIKoZIhvcNAgkE\n" +
+                "IG+euEHE8iN/2C7txbCjCJ9mU4TgEsHPsC9L3Rxa7malBAhOT1QgVVNFRAIBAQ==";
+        Asserts.assertTrue(assertThrows(IOException.class, () -> loadAndStore(incorrectSalt))
                 .getMessage().contains("Integrity check failed"));
 
         // Incorrect Iteration Count
-        var incorrectIC = """
-                MIGdAgEDMBEGCSqGSIb3DQEHAaAEBAIwADCBhDB1MFEGCSqGSIb3DQEFDjBEMDYGCSqGSIb3DQEF
-                DDApBBSZkVhBLltKvqUj6EAxvWqJi+gc7AICKBACASAwCgYIKoZIhvcNAgkwCgYIKoZIhvcNAgkE
-                IG+euEHE8iN/2C7txbCjCJ9mU4TgEsHPsC9L3Rxa7malBAhOT1QgVVNFRAIBAQ==""";
-        Asserts.assertTrue(Asserts.assertThrows(IOException.class, () -> loadAndStore(incorrectIC))
+        var incorrectIC =
+                "MIGdAgEDMBEGCSqGSIb3DQEHAaAEBAIwADCBhDB1MFEGCSqGSIb3DQEFDjBEMDYGCSqGSIb3DQEF\n" +
+                "DDApBBSZkVhBLltKvqUj6EAxvWqJi+gc7AICKBACASAwCgYIKoZIhvcNAgkwCgYIKoZIhvcNAgkE\n" +
+                "IG+euEHE8iN/2C7txbCjCJ9mU4TgEsHPsC9L3Rxa7malBAhOT1QgVVNFRAIBAQ==";
+        Asserts.assertTrue(assertThrows(IOException.class, () -> loadAndStore(incorrectIC))
                 .getMessage().contains("Integrity check failed"));
 
         // Missing Key Length
-        var missingKeyLength = """
-                MIGaAgEDMBEGCSqGSIb3DQEHAaAEBAIwADCBgTByME4GCSqGSIb3DQEFDjBBMDMGCSqGSIb3DQEF
-                DDAmBBSZkVhBLltKvqUj6EAxvWqJi+gc7AICJxAwCgYIKoZIhvcNAgkwCgYIKoZIhvcNAgkEIG+e
-                uEHE8iN/2C7txbCjCJ9mU4TgEsHPsC9L3Rxa7malBAhOT1QgVVNFRAIBAQ==""";
-        Asserts.assertTrue(Asserts.assertThrows(IOException.class, () -> loadAndStore(missingKeyLength))
+        var missingKeyLength =
+                "MIGaAgEDMBEGCSqGSIb3DQEHAaAEBAIwADCBgTByME4GCSqGSIb3DQEFDjBBMDMGCSqGSIb3DQEF\n" +
+                "DDAmBBSZkVhBLltKvqUj6EAxvWqJi+gc7AICJxAwCgYIKoZIhvcNAgkwCgYIKoZIhvcNAgkEIG+e\n" +
+                "uEHE8iN/2C7txbCjCJ9mU4TgEsHPsC9L3Rxa7malBAhOT1QgVVNFRAIBAQ==";
+        Asserts.assertTrue(assertThrows(IOException.class, () -> loadAndStore(missingKeyLength))
                 .getMessage().contains("missing keyLength field"));
+    }
+
+    static Throwable assertThrows(Class<? extends Throwable> c, Utils.ThrowingRunnable r) {
+        try {
+            r.run();
+        } catch (Throwable t) {
+            Asserts.assertTrue(c.isInstance(t), "Unexpected exception: " + t);
+            return t;
+        }
+        throw new AssertionError("Expected " + c.getName());
     }
 
     static byte[] emptyP12() throws Exception {
